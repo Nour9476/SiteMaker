@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Login Portal</title>
+
+<style>
+
+/* RESET */
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+/* BODY */
+body {
+    margin: 0;
+    height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: linear-gradient(270deg, #0f2027, #203a43, #2c5364);
+    background-size: 400% 400%;
+    animation: bgMove 12s ease infinite;
+
+    overflow: hidden;
+}
+
+@keyframes bgMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* LOGIN BOX */
+.login-box {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(15px);
+
+    padding: 40px;
+    border-radius: 18px;
+    width: min(90%, 380px);
+
+    box-shadow: 0 0 30px rgba(0,0,0,0.4);
+    animation: popIn 1s ease forwards;
+}
+
+@keyframes popIn {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.login-box h2 {
+    color: white;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.login-box input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+
+    border: none;
+    border-radius: 8px;
+    outline: none;
+    font-size: 16px;
+}
+
+/* BUTTON */
+.login-btn {
+    width: 100%;
+    padding: 14px;
+    margin-top: 10px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: linear-gradient(45deg, #00f2ff, #00ff9d);
+    font-size: 18px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.login-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px #00ffd5;
+}
+.login-btn:disabled {
+    cursor: not-allowed;
+    transform: none;
+    opacity: 0.8;
+}
+
+/* SWITCH BUTTON */
+.switch {
+    margin-top: 12px;
+    text-align: center;
+    color: #00ffd5;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+}
+.switch:hover { text-decoration: underline; }
+.switch:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* MESSAGES */
+.error { color: #ff5c5c; text-align: center; }
+.success { color: #00ff9d; text-align: center; }
+.info { color: #00ffd5; text-align: center; }
+
+/* FORGOT PASSWORD */
+.forgot-wrap { text-align: center; margin-top: 8px; }
+.forgot-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #00ffd5;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: underline;
+}
+.forgot-link:hover { opacity: 0.9; }
+
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+
+    <h2 id="title">LOGIN PORTAL</h2>
+
+    <form id="loginForm" novalidate>
+        <input type="email" id="email" placeholder="Email" required autocomplete="email">
+        <input type="password" id="password" placeholder="Password" required autocomplete="current-password">
+        <button type="submit" class="login-btn" id="submitBtn">LOGIN</button>
+        <div class="forgot-wrap" id="forgotWrap">
+            <button type="button" class="forgot-link" id="forgotBtn">Forgot password?</button>
+        </div>
+    </form>
+
+    <button type="button" class="switch" id="switchBtn">Create Account</button>
+
+    <p id="msg" role="alert"></p>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { 
+  getAuth, 
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { 
+  getFirestore, 
+  doc, 
+  setDoc, 
+  getDoc 
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyDkVPpMBnSbx-7Ye-bIJOuP6Kb-zqihmUY",
+  authDomain: "sitemaker-e9ee8.firebaseapp.com",
+  projectId: "sitemaker-e9ee8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let isLogin = true;
+
+const titleEl = document.getElementById("title");
+const submitBtn = document.getElementById("submitBtn");
+const switchBtn = document.getElementById("switchBtn");
+const form = document.getElementById("loginForm");
+const msgEl = document.getElementById("msg");
+const emailEl = document.getElementById("email");
+const passwordEl = document.getElementById("password");
+const forgotWrap = document.getElementById("forgotWrap");
+const forgotBtn = document.getElementById("forgotBtn");
+
+function setLoading(loading) {
+    submitBtn.disabled = loading;
+    switchBtn.disabled = loading;
+    submitBtn.textContent = loading
+        ? (isLogin ? "Logging in…" : "Creating account…")
+        : (isLogin ? "LOGIN" : "REGISTER");
+}
+
+function friendlyAuthError(code) {
+    const map = {
+        "auth/email-already-in-use": "This email is already registered.",
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/weak-password": "Use a stronger password (at least 6 characters).",
+        "auth/operation-not-allowed": "Registration is not enabled.",
+        "auth/user-disabled": "This account has been disabled.",
+        "auth/too-many-requests": "Too many attempts. Try again later.",
+        "auth/network-request-failed": "Network error. Check your connection.",
+        "auth/timeout": "Request timed out. Check your connection and try again.",
+        "auth/user-not-found": "Wrong email or password.",
+        "auth/invalid-credential": "Wrong email or password.",
+        "auth/wrong-password": "Wrong email or password."
+    };
+    return map[code] || "Something went wrong. Please try again.";
+}
+
+function withTimeout(promise, ms) {
+    const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject({ code: "auth/timeout" }), ms)
+    );
+    return Promise.race([promise, timeout]);
+}
+
+function toggleMode() {
+    if (switchBtn.disabled) return;
+    isLogin = !isLogin;
+    titleEl.textContent = isLogin ? "LOGIN PORTAL" : "REGISTER ACCOUNT";
+    submitBtn.textContent = isLogin ? "LOGIN" : "REGISTER";
+    switchBtn.textContent = isLogin ? "Create Account" : "Back to Login";
+    forgotWrap.style.display = isLogin ? "block" : "none";
+    msgEl.textContent = "";
+    msgEl.className = "";
+}
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = emailEl.value.trim();
+    const password = passwordEl.value;
+    msgEl.textContent = "";
+    msgEl.className = "";
+
+    if (!email || !password) {
+        msgEl.className = "error";
+        msgEl.textContent = "Fill all fields";
+        return;
+    }
+
+    setLoading(true);
+
+    const AUTH_TIMEOUT_MS = 15000;
+
+    try {
+        if (isLogin) {
+            const uc = await withTimeout(
+                signInWithEmailAndPassword(auth, email, password),
+                AUTH_TIMEOUT_MS
+            );
+
+            (async () => {
+                try {
+                    const userRef = doc(db, "users", uc.user.uid);
+                    const userSnap = await getDoc(userRef);
+                    if (!userSnap.exists()) {
+                        await setDoc(userRef, {
+                            email,
+                            balance: 5,
+                            library: [],
+                            createdAt: Date.now()
+                        }, { merge: true });
+                    }
+                } catch (_) { /* don't block login if Firestore fails */ }
+            })();
+
+            msgEl.className = "success";
+            msgEl.textContent = "Login Successful";
+            setTimeout(() => { window.location.href = "app.html"; }, 400);
+        } else {
+            await withTimeout(
+                (async () => {
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                    const uid = userCredential.user.uid;
+                    await setDoc(doc(db, "users", uid), {
+                        email,
+                        balance: 5,
+                        library: [],
+                        createdAt: Date.now()
+                    }, { merge: true });
+                })(),
+                AUTH_TIMEOUT_MS
+            );
+
+            msgEl.className = "success";
+            msgEl.textContent = "Account Created Successfully";
+            setTimeout(() => { window.location.href = "app.html"; }, 400);
+        }
+    } catch (err) {
+        setLoading(false);
+        const code = err?.code || "";
+
+        if (!isLogin && code === "auth/email-already-in-use") {
+            isLogin = true;
+            titleEl.textContent = "LOGIN PORTAL";
+            submitBtn.textContent = "LOGIN";
+            switchBtn.textContent = "Create Account";
+            forgotWrap.style.display = "block";
+            emailEl.value = email;
+            passwordEl.value = "";
+            msgEl.className = "info";
+            msgEl.textContent = "This email is registered. Enter your password to log in.";
+            passwordEl.focus();
+            return;
+        }
+
+        msgEl.className = "error";
+        msgEl.textContent = isLogin
+            ? friendlyAuthError(code || "auth/invalid-credential")
+            : friendlyAuthError(code);
+    }
+});
+
+switchBtn.addEventListener("click", toggleMode);
+
+forgotBtn.addEventListener("click", async () => {
+    const email = emailEl.value.trim();
+    msgEl.textContent = "";
+    msgEl.className = "";
+    if (!email) {
+        msgEl.className = "error";
+        msgEl.textContent = "Enter your email first.";
+        emailEl.focus();
+        return;
+    }
+    try {
+        await sendPasswordResetEmail(auth, email);
+        msgEl.className = "success";
+        msgEl.textContent = "Check your email for a password reset link.";
+    } catch (err) {
+        msgEl.className = "error";
+        msgEl.textContent = friendlyAuthError(err?.code || "");
+    }
+});
+</script>
+
+
+
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-site-verification" content="8-BBdLF2KJpnA5FV-dZSeTka1o4iBljbm1QgYfkRyjg" />
+<title>INSANE TELEPORT UI</title>
+
+<style>
+
+/* RESET */
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+/* BODY */
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+
+    background: linear-gradient(270deg, #ff9900, #ffcc33, #ff8800);
+    background-size: 400% 400%;
+    animation: bgFlow 12s ease infinite;
+}
+
+/* BACKGROUND FLOW */
+@keyframes bgFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* TITLE */
+.WelcomeText {
+    font-size: clamp(22px, 3vw, 42px);
+    color: white;
+    text-shadow: 0 0 15px rgba(0,0,0,0.4);
+    margin-bottom: 20px;
+    animation: drop 1s ease forwards;
+}
+
+/* DROP TEXT */
+@keyframes drop {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* BUTTON */
+.btn {
+    padding: clamp(14px, 2vw, 28px) clamp(30px, 5vw, 60px);
+    font-size: clamp(18px, 2vw, 26px);
+
+    border: none;
+    border-radius: 12px;
+
+    background: linear-gradient(45deg, gold, orange);
+    color: black;
+
+    cursor: pointer;
+
+    box-shadow: 0 0 20px rgba(255,200,0,0.6);
+
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* HOVER GLOW */
+.btn:hover {
+    transform: scale(1.12);
+    box-shadow: 0 0 40px rgba(255,255,0,1);
+}
+
+/* CLICK */
+.btn:active {
+    transform: scale(0.9);
+}
+
+/* PARTICLES */
+.particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.particles span {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 50%;
+    animation: floatUp linear infinite;
+}
+
+/* FLOAT */
+@keyframes floatUp {
+    from {
+        transform: translateY(110vh);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(-10vh);
+        opacity: 1;
+    }
+}
+
+/* TELEPORT FLASH */
+.teleport-flash {
+    position: fixed;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 999;
+}
+
+/* TELEPORT RING */
+.teleport-ring {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+
+    width: 20px;
+    height: 20px;
+
+    border-radius: 50%;
+    border: 4px solid cyan;
+
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+
+    pointer-events: none;
+
+    box-shadow:
+      0 0 40px cyan,
+      0 0 100px magenta;
+
+    z-index: 998;
+}
+
+/* TELEPORT EFFECT */
+body.teleporting {
+    animation: warpZoom 0.8s ease forwards;
+}
+
+.teleport-flash.active {
+    animation: flashBang 0.3s ease forwards;
+}
+
+.teleport-ring.active {
+    animation: ringBoom 0.7s ease forwards;
+}
+
+/* WARP ZOOM */
+@keyframes warpZoom {
+    0% {
+        transform: scale(1);
+        filter: blur(0px);
+    }
+    50% {
+        transform: scale(1.4);
+        filter: blur(5px);
+    }
+    100% {
+        transform: scale(0);
+        filter: blur(12px);
+    }
+}
+
+/* FLASH */
+@keyframes flashBang {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* RING BOOM */
+@keyframes ringBoom {
+    from {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 1;
+    }
+    to {
+        transform: translate(-50%, -50%) scale(40);
+        opacity: 0;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="particles"></div>
+
+<h1 class="WelcomeText">WELCOME TO TELEPORT PORTAL</h1>
+
+<button class="btn" onclick="teleport()">TELEPORT</button>
+
+<div class="teleport-flash"></div>
+<div class="teleport-ring"></div>
+
+<script>
+
+/* CREATE INFINITE PARTICLES */
+const particleBox = document.querySelector(".particles");
+
+for (let i = 0; i < 50; i++) {
+
+    const p = document.createElement("span");
+
+    p.style.left = Math.random() * 100 + "%";
+    p.style.animationDuration = (5 + Math.random() * 10) + "s";
+    p.style.animationDelay = Math.random() * 5 + "s";
+
+    particleBox.appendChild(p);
+}
+
+/* TELEPORT FUNCTION */
+function teleport() {
+
+    document.body.classList.add("teleporting");
+
+    document.querySelector(".teleport-flash").classList.add("active");
+    document.querySelector(".teleport-ring").classList.add("active");
+
+    setTimeout(() => {
+
+        document.body.classList.remove("teleporting");
+        document.querySelector(".teleport-flash").classList.remove("active");
+        document.querySelector(".teleport-ring").classList.remove("active");
+
+        // Redirect Example:
+        // window.location.href = "game.html";
+
+    }, 900);
+}
+
+function teleport() {
+
+    document.body.classList.add("teleporting");
+
+    document.querySelector(".teleport-flash").classList.add("active");
+    document.querySelector(".teleport-ring").classList.add("active");
+
+    // Wait for animation to finish then redirect
+    setTimeout(() => {
+
+        window.location.href = "login.html";
+
+    }, 900); // matches teleport animation duration
+}
+
+</script>
+
+</body>
+</html>

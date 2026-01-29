@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sell Website - SiteMaker</title>
+<style>
+/* --- CSS مختصر ومنسق --- */
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body{
+  margin:0; min-height:100vh;
+  display:flex; justify-content:center; align-items:center;
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:#fff; padding:20px;
+}
+.sell-box{
+  width:min(92%,420px);
+  background:rgba(255,255,255,0.12);
+  backdrop-filter: blur(10px);
+  padding:28px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,0.4);
+}
+.sell-box h2{text-align:center;margin:0 0 14px;}
+.sell-box input, .sell-box textarea {
+  width:100%; padding:10px; margin:10px 0; border-radius:8px; border:none; font-size:15px;
+}
+.sell-box textarea{height:90px; resize:none;}
+.preview{
+  width:100%; height:150px; margin-top:10px; border-radius:10px;
+  border:2px dashed rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center;
+  color:rgba(255,255,255,0.6); overflow:hidden;
+}
+.preview img{width:100%; height:100%; object-fit:cover;}
+.buttons{display:flex; gap:10px; margin-top:15px;}
+.sell-btn, .back-btn{flex:1; padding:12px; border-radius:10px; border:none; cursor:pointer; font-weight:700; font-size:14px;}
+.sell-btn{background:linear-gradient(45deg,#00f2ff,#00ff9d); color:#000;}
+.back-btn{background:rgba(255,255,255,0.14); color:#fff;}
+.sell-btn:disabled{opacity:0.6; cursor:not-allowed;}
+.msg { text-align:center; margin-top:10px; font-weight:600; }
+.hidden{display:none;}
+/* small spinner */
+.spinner { display:inline-block; width:18px; height:18px; border:3px solid rgba(255,255,255,0.2); border-top-color:#00ff9d; border-radius:50%; animation:spin .8s linear infinite; vertical-align:middle; margin-left:8px;}
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="sell-box">
+  <h2>Sell Your Website</h2>
+
+  <input id="title" type="text" placeholder="Website Name" />
+  <input id="price" type="number" placeholder="Price ($)" />
+  <input id="developer" type="text" placeholder="Developer name" />
+  <textarea id="desc" placeholder="Description"></textarea>
+  <input id="image" type="file" accept="image/*" />
+
+  <div class="preview" id="preview">Image Preview</div>
+
+  <div class="buttons" id="buttonsWrap">
+    <button class="back-btn" onclick="goToMarket()">Market</button>
+    <button class="back-btn" onclick="goBack()">Dashboard</button>
+    <button class="sell-btn" id="publishBtn" onclick="submitProduct()">Publish</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script type="module">
+/* ===== Firebase imports ===== */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+/* ===== Your Firebase config ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDkVPpMBnSbx-7Ye-bIJOuP6Kb-zqihmUY",
+  authDomain: "sitemaker-e9ee8.firebaseapp.com",
+  projectId: "sitemaker-e9ee8",
+  storageBucket: "sitemaker-e9ee8.appspot.com"
+};
+
+/* ===== Init ===== */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+/* ===== Helpers & UI ===== */
+function goBack(){ window.location.href = "app.html"; }
+function goToMarket(){ window.location.href = "market.html"; }
+window.goBack = goBack;
+window.goToMarket = goToMarket;
+
+const previewEl = document.getElementById("preview");
+const fileInput = document.getElementById("image");
+const publishBtn = document.getElementById("publishBtn");
+const msgEl = document.getElementById("msg");
+
+let selectedFile = null;
+
+fileInput.addEventListener("change", function(){
+  const file = this.files[0];
+  if (!file) {
+    previewEl.innerHTML = "Image Preview";
+    selectedFile = null;
+    return;
+  }
+  
+  selectedFile = file;
+  
+  // preview as data URL
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    previewEl.innerHTML = `<img src="${e.target.result}" alt="preview">`;
+  };
+  reader.readAsDataURL(file);
+});
+
+/* quick UI helpers */
+function showMsg(text, type = "info"){
+  msgEl.textContent = text;
+  msgEl.style.color = type === "error" ? "#ff8a8a" : (type === "success" ? "#b7ffcf" : "#fff");
+}
+
+function setBtnLoading(loading){
+  if (loading) {
+    publishBtn.disabled = true;
+    publishBtn.innerHTML = 'Publishing <span class="spinner"></span>';
+  } else {
+    publishBtn.disabled = false;
+    publishBtn.textContent = "Publish";
+  }
+}
+
+/* ===== Submit product ===== */
+async function submitProduct(){
+  showMsg("", "info");
+
+  const title = document.getElementById("title").value.trim();
+  const priceRaw = document.getElementById("price").value.trim();
+  const desc = document.getElementById("desc").value.trim();
+
+  if (!title || !priceRaw || !desc || !selectedFile){
+    showMsg("Fill all fields and upload an image", "error");
+    return;
+  }
+
+  const price = parseFloat(priceRaw);
+  if (isNaN(price) || price < 0){
+    showMsg("Enter a valid price", "error");
+    return;
+  }
+
+  // التحقق من الاتصال بالإنترنت
+  if (!navigator.onLine) {
+    showMsg("No internet connection!", "error");
+    return;
+  }
+
+  // disable button
+  setBtnLoading(true);
+
+  try {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("Not authenticated");
+    }
+
+    // ضغط الصورة أولاً لتسريع الرفع
+    const compressedFile = await compressImage(selectedFile);
+    
+    // رفع سريع
+    const timestamp = Date.now();
+    const imageRef = ref(storage, `marketplace/${user.uid}/${timestamp}.jpg`);
+    
+    // رفع متوازي
+    const [snapshot] = await Promise.all([
+      uploadBytes(imageRef, compressedFile)
+    ]);
+    
+    const imageUrl = await getDownloadURL(snapshot.ref);
+
+    // حفظ فوري في Firestore
+    const developer = (document.getElementById('developer').value || '').trim() || (user.displayName || user.email || 'Unknown');
+    await addDoc(collection(db, "marketplace"), {
+      title,
+      price: price,
+      developer: developer,
+      description: desc,
+      image: imageUrl,
+      sellerId: user.uid,
+      sellerEmail: user.email,
+      createdAt: serverTimestamp(),
+      status: "active"
+    });
+
+    // توجيه فوري
+    window.location.href = "market.html";
+
+  } catch (err) {
+    console.error("Publish error:", err);
+    
+    let errorMsg = "Publish failed: ";
+    if (err.code === 'storage/unauthorized') {
+      errorMsg += "Storage permission denied.";
+    } else if (err.code === 'permission-denied') {
+      errorMsg += "Firestore permission denied.";
+    } else if (!navigator.onLine) {
+      errorMsg += "No internet connection!";
+    } else {
+      errorMsg += (err.message || err);
+    }
+    
+    showMsg(errorMsg, "error");
+    setBtnLoading(false);
+  }
+}
+
+// دالة ضغط الصورة لتسريع الرفع
+function compressImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        
+        // تصغير الصورة إذا كانت كبيرة
+        const maxSize = 1200;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = (height / width) * maxSize;
+            width = maxSize;
+          } else {
+            width = (width / height) * maxSize;
+            height = maxSize;
+          }
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        canvas.toBlob((blob) => {
+          resolve(blob);
+        }, 'image/jpeg', 0.8);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* export to global so onclick can see it */
+window.submitProduct = submitProduct;
+
+/* ===== Auth guard: redirect to login if not authenticated ===== */
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.location.href = "Login.html";
+  }
+});
+
+/* ===== مراقبة الاتصال بالإنترنت ===== */
+window.addEventListener('online', () => {
+  showMsg("Internet connected", "success");
+  setTimeout(() => showMsg("", "info"), 2000);
+});
+
+window.addEventListener('offline', () => {
+  showMsg("No internet connection!", "error");
+});
+
+// فحص الاتصال عند تحميل الصفحة
+if (!navigator.onLine) {
+  showMsg("No internet connection! Please connect to publish.", "error");
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SiteMaker Dashboard</title>
+
+<style>
+
+/* RESET */
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+/* BODY */
+body {
+  margin: 0;
+  min-height: 100vh;
+
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  background-size: 300% 300%;
+  animation: bgMove 15s ease infinite;
+
+  color: white;
+}
+
+/* BACKGROUND ANIMATION */
+@keyframes bgMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+/* NAVBAR */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 15px 30px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.logout-btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+
+  background: #ff5c5c;
+  color: white;
+  font-weight: bold;
+
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.logout-btn:hover {
+  transform: scale(1.1);
+}
+
+/* MAIN */
+.main {
+  padding: 30px;
+}
+
+/* WELCOME */
+.welcome {
+  font-size: clamp(22px, 3vw, 36px);
+  margin-bottom: 20px;
+
+  animation: fadeIn 1s ease forwards;
+}
+
+/* ACTION BUTTONS */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+
+  margin-bottom: 30px;
+}
+
+.action-btn {
+  padding: 15px 25px;
+  border-radius: 12px;
+  border: none;
+
+  font-size: 16px;
+  font-weight: bold;
+
+  background: linear-gradient(45deg,#00f2ff,#00ff9d);
+  color: black;
+
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.action-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 20px rgba(0,255,200,0.7);
+}
+
+/* PRODUCTS GRID */
+.products-title {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+/* PRODUCT CARD */
+.card {
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px);
+
+  padding: 20px;
+  border-radius: 15px;
+
+  transition: transform 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-10px);
+}
+
+.card h3 {
+  margin: 0 0 10px;
+}
+
+.card p {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.card b {
+  display: block;
+  margin-top: 10px;
+}
+
+/* FADE IN */
+@keyframes fadeIn {
+  from {opacity: 0; transform: translateY(20px);}
+  to {opacity: 1; transform: translateY(0);}
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="logo">SiteMaker</div>
+  <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <div class="welcome">
+    Welcome Back 👋
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions">
+    <button class="action-btn" onclick="goMarket()">Open Market</button>
+    <button class="action-btn" onclick="goSell()">Sell Website</button>
+    <button class="action-btn" onclick="goLibrary()">Library  Website</button>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div class="products-title">Your Products</div>
+
+  <div class="products">
+
+    <!-- SAMPLE CARDS -->
+    <div class="card">
+      <h3>Portfolio Website</h3>
+      <p>Modern responsive personal site</p>
+      <b>$10</b>
+    </div>
+
+    <div class="card">
+      <h3>Business Landing Page</h3>
+      <p>High conversion landing design</p>
+      <b>$18</b>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+/* TEMP BUTTON LOGIC (STEP 1) */
+
+function logout(){
+    window.location.href = "login.html";
+}
+
+function goMarket(){
+  window.location.href = "market.html";
+}
+
+function goSell(){
+  window.location.href = "sell.html";
+}
+
+function goLibrary(){
+  window.location.href = "Library.html";
+}
+
+</script>
+
+</body>
+</html>

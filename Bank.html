@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank / Wallet - SiteMaker</title>
+
+<!-- PayPal SDK -->
+<script src="https://www.paypal.com/sdk/js?client-id=YOUR_CLIENT_ID&currency=USD"></script>
+
+<style>
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body {
+  margin: 0; min-height: 100vh;
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  background-size: 300% 300%;
+  animation: bgMove 15s ease infinite;
+  color: white;
+  display: flex; justify-content: center; align-items: flex-start;
+  padding-top: 50px;
+}
+@keyframes bgMove { 0% {background-position:0% 50%;} 50% {background-position:100% 50%;} 100% {background-position:0% 50%;} }
+
+.container {
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(15px);
+  padding: 30px; border-radius: 15px; width: 380px;
+  box-shadow: 0 0 30px rgba(0,0,0,0.4); text-align: center;
+  animation: pop 0.5s ease forwards;
+}
+@keyframes pop { from {transform: scale(0.7); opacity:0;} to {transform: scale(1); opacity:1;} }
+
+h2 { margin-bottom: 20px; }
+
+#balance { font-size: 24px; margin-bottom: 20px; }
+
+input[type="number"], input[type="text"], input[type="password"] {
+  width: 80%; padding: 10px; border-radius: 8px; border:none;
+  margin: 8px 0; font-size: 16px;
+}
+
+.add-btn, .upgrade-btn {
+  padding: 10px 20px; border:none; border-radius:8px;
+  background: linear-gradient(45deg,#00f2ff,#00ff9d);
+  font-weight: bold; cursor: pointer;
+  transition: transform 0.2s ease;
+  margin-top: 10px;
+}
+.add-btn:hover, .upgrade-btn:hover { transform: scale(1.05); }
+
+.section { margin-top: 25px; text-align: left; }
+
+.error { color:#ff5c5c; margin-top:10px; text-align: center; }
+.success { color:#00ff9d; margin-top:10px; text-align: center; }
+
+label { display:block; margin-top:10px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Your Wallet</h2>
+  <div id="balance">Balance: $0.00</div>
+
+  <!-- Add Funds -->
+  <input type="number" id="amount" placeholder="Enter amount USD">
+  <button class="add-btn" onclick="addFunds()">Add Funds (PayPal)</button>
+  <div id="paypal-button-container"></div>
+
+  <p id="msg"></p>
+
+  <!-- MasterCard Payment -->
+  <div class="section">
+    <h3>Pay with MasterCard (Test)</h3>
+    <label>Card Number</label>
+    <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456">
+    <label>Expiry Date</label>
+    <input type="text" id="cardExpiry" placeholder="MM/YY">
+    <label>CVC</label>
+    <input type="password" id="cardCVC" placeholder="123">
+    <input type="number" id="cardAmount" placeholder="Amount USD">
+    <button class="add-btn" onclick="payWithCard()">Pay Now</button>
+  </div>
+
+  <!-- Upgrade -->
+  <div class="section">
+    <h3>Account Upgrade</h3>
+    <p>Upgrade to Premium for extra features!</p>
+    <button class="upgrade-btn" onclick="upgradeAccount()">Upgrade - $50</button>
+  </div>
+</div>
+
+<script>
+// Initialize wallet if empty
+if(!localStorage.getItem("balance")) localStorage.setItem("balance", "0");
+if(!localStorage.getItem("account")) localStorage.setItem("account", "Standard");
+
+// Update balance UI
+function updateBalanceUI(){
+  const balance = parseFloat(localStorage.getItem("balance")).toFixed(2);
+  document.getElementById("balance").textContent = "Balance: $" + balance;
+}
+updateBalanceUI();
+
+// PayPal add funds
+function addFunds(){
+  let amount = parseFloat(document.getElementById("amount").value);
+  const msg = document.getElementById("msg");
+  if(!amount || amount <= 0){ msg.className="error"; msg.textContent="Invalid amount!"; return; }
+
+  msg.textContent = "";
+  document.getElementById("paypal-button-container").innerHTML = "";
+
+  paypal.Buttons({
+    createOrder: (data, actions) => actions.order.create({
+      purchase_units: [{ amount: { value: amount.toFixed(2) }, description: "Add funds to wallet" }]
+    }),
+    onApprove: (data, actions) => actions.order.capture().then(() => {
+      let balance = parseFloat(localStorage.getItem("balance")) || 0;
+      balance += amount;
+      localStorage.setItem("balance", balance.toFixed(2));
+      updateBalanceUI();
+      msg.className="success"; msg.textContent="Funds added successfully!";
+      document.getElementById("paypal-button-container").innerHTML="";
+    }),
+    onError: (err) => { console.error(err); msg.className="error"; msg.textContent="Payment failed, try again.";}
+  }).render("#paypal-button-container");
+}
+
+// MasterCard payment (simulated)
+function payWithCard(){
+  const cardNumber = document.getElementById("cardNumber").value;
+  const expiry = document.getElementById("cardExpiry").value;
+  const cvc = document.getElementById("cardCVC").value;
+  let amount = parseFloat(document.getElementById("cardAmount").value);
+  const msg = document.getElementById("msg");
+
+  if(!cardNumber || !expiry || !cvc || !amount || amount <= 0){
+    msg.className="error"; msg.textContent="Please fill all fields correctly!";
+    return;
+  }
+
+  // Simulate successful payment
+  let balance = parseFloat(localStorage.getItem("balance")) || 0;
+  balance += amount;
+  localStorage.setItem("balance", balance.toFixed(2));
+  updateBalanceUI();
+
+  msg.className="success";
+  msg.textContent=`MasterCard payment successful! $${amount.toFixed(2)} added.`;
+
+  // Reset fields
+  document.getElementById("cardNumber").value="";
+  document.getElementById("cardExpiry").value="";
+  document.getElementById("cardCVC").value="";
+  document.getElementById("cardAmount").value="";
+}
+
+// Account Upgrade
+function upgradeAccount(){
+  let balance = parseFloat(localStorage.getItem("balance")) || 0;
+  const msg = document.getElementById("msg");
+
+  if(balance < 50){
+    msg.className="error"; msg.textContent="Not enough funds to upgrade!";
+    return;
+  }
+
+  balance -= 50;
+  localStorage.setItem("balance", balance.toFixed(2));
+  localStorage.setItem("account", "Premium");
+  updateBalanceUI();
+
+  msg.className="success";
+  msg.textContent="Account upgraded to Premium! Enjoy extra features.";
+}
+</script>
+</body>
+</html>

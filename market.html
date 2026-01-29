@@ -1,0 +1,589 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace - SiteMaker</title>
+
+<style>
+/* RESET */
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body {
+  margin: 0; min-height: 100vh;
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  background-size: 300% 300%;
+  animation: bgMove 15s ease infinite;
+  color: white;
+}
+@keyframes bgMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+/* NAVBAR */
+.navbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 15px 25px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+}
+.logo { font-size: 22px; font-weight: bold; }
+.nav-buttons { display: flex; gap: 10px; }
+.back-btn, .sell-btn {
+  padding: 8px 18px; border-radius: 8px; border: none;
+  font-weight: bold;
+  cursor: pointer; transition: transform 0.2s ease;
+}
+.back-btn { background: rgba(255,255,255,0.2); color: white; }
+.sell-btn { background: #00ff9d; color: black; }
+.back-btn:hover, .sell-btn:hover { transform: scale(1.1); }
+
+/* MAIN */
+.main { padding: 25px; }
+.search-box { width: 100%; max-width: 400px; margin-bottom: 20px; }
+.search-box input {
+  width: 100%; padding: 12px; border-radius: 8px;
+  border: none; outline: none; font-size: 15px;
+}
+.products { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.card {
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(12px);
+  padding: 20px; border-radius: 15px; transition: transform 0.3s ease;
+}
+.card:hover { transform: translateY(-10px); }
+.card img { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; }
+.card h3 { margin: 10px 0 5px; }
+.card p { font-size: 14px; opacity: 0.9; }
+.buy-area { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.price { font-weight: bold; font-size: 16px; }
+.buy-btn {
+  padding: 8px 15px; border-radius: 8px; border: none;
+  background: linear-gradient(45deg,#00f2ff,#00ff9d); font-weight: bold;
+  cursor: pointer; transition: transform 0.2s ease;
+}
+.buy-btn:hover { transform: scale(1.1); }
+
+/* MODAL */
+#buyModal {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  display: none; justify-content: center; align-items: center;
+  z-index: 9999; opacity: 0; transition: opacity 0.3s ease;
+}
+#buyModal.show { display: flex; animation: fadeIn 0.3s forwards; }
+.modal-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6);}
+.modal-content {
+  position: relative; background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(15px); padding: 25px; border-radius: 15px;
+  text-align: center; max-width: 320px; width: 90%;
+  transform: scale(0.7); opacity: 0; transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.modal-content.show { transform: scale(1); opacity: 1; }
+.modal-content img { width:100%; height:150px; object-fit: cover; border-radius:10px; margin:10px 0; }
+.modal-buttons { display:flex; justify-content:space-around; margin-top:15px; }
+.modal-buttons button { padding:10px 18px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; transition: transform 0.2s ease; }
+.modal-buttons button:hover { transform: scale(1.05); }
+.modal-buttons button:first-child { background: linear-gradient(45deg,#00f2ff,#00ff9d); color:black; }
+.modal-buttons button:last-child { background:#ff5c5c; color:white; }
+
+/* Animations */
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+@keyframes shake {
+  0%{transform:translateX(0);} 25%{transform:translateX(-5px);}
+  50%{transform:translateX(5px);} 75%{transform:translateX(-5px);} 100%{transform:translateX(0);}
+}
+@keyframes pop { 0%{transform:scale(0.7);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+
+#balanceText {
+  font-size:18px; font-weight:bold; text-align:right; padding:5px 25px;
+}
+#connectionStatus {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  padding: 8px 20px; border-radius: 20px; font-weight: bold;
+  background: #ff5c5c; color: white; z-index: 10000;
+  display: none; animation: slideDown 0.3s ease;
+}
+#connectionStatus.online { background: #00ff9d; color: black; }
+@keyframes slideDown { from { top: -50px; } to { top: 10px; } }
+</style>
+</head>
+
+<body>
+
+<div id="connectionStatus">Offline</div>
+<div id="balanceText">Balance: $0</div>
+
+<!-- NAV -->
+<div class="navbar">
+  <div class="logo">SiteMaker Market</div>
+  <div class="nav-buttons">
+    <button class="sell-btn" onclick="goToSell()">+ Sell Website</button>
+    <button class="back-btn" onclick="goBack()">Dashboard</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="search-box">
+    <input type="text" placeholder="Search websites...">
+  </div>
+  <div class="products" id="products"></div>
+</div>
+
+
+
+<!-- BUY MODAL -->
+<div id="buyModal">
+  <div class="modal-overlay" onclick="closeModal()"></div>
+  <div class="modal-content" id="modalContent">
+    <h3 id="modalTitle"></h3>
+    <img id="modalImage" src="" alt="Website Image">
+    <p id="modalDesc"></p>
+    <p id="modalDev"></p>
+    <p><b>Price: $<span id="modalPrice"></span></b></p>
+    <div class="modal-buttons">
+      <button onclick="confirmBuy()">Confirm</button>
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK PUBLISH (local/demo) -->
+<button id="quickAddBtn" title="Quick Add" onclick="openLocalPublish()" style="position:fixed;right:18px;bottom:18px;padding:14px 16px;border-radius:999px;border:none;background:#00ff9d;color:#000;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.3);cursor:pointer;z-index:10001">ï¼‹</button>
+
+<div id="localPublishModal" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:10002;">
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6)" onclick="closeLocalPublish()"></div>
+  <div style="position:relative;width:92%;max-width:420px;margin:auto;background:rgba(255,255,255,0.08);backdrop-filter:blur(10px);padding:18px;border-radius:12px;color:#fff;">
+    <h3 style="margin:0 0 8px;text-align:center">Quick Publish (Demo)</h3>
+    <input id="localTitle" placeholder="Title" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;" />
+    <input id="localPrice" placeholder="Price ($)" type="number" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;" />
+    <input id="localDeveloper" placeholder="Developer name" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;" />
+    <textarea id="localDesc" placeholder="Description" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;height:80px"></textarea>
+    <input id="localImageUrl" placeholder="Image URL (optional)" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;" />
+    <select id="localType" style="width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;">
+      <option value="website">Website</option>
+      <option value="template">Template</option>
+      <option value="service">Service</option>
+      <option value="other">Other</option>
+    </select>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button style="flex:1;padding:10px;border-radius:8px;border:none;background:#00ff9d;color:#000;font-weight:700;" onclick="submitLocalProduct()">Publish</button>
+      <button style="flex:1;padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.14);color:#fff;" onclick="closeLocalPublish()">Cancel</button>
+    </div>
+    <p style="font-size:13px;opacity:0.9;margin-top:10px">Examples you can publish: <b>Templates</b>, <b>Designs</b>, <b>Services</b>, <b>Source packages</b>, <b>Domains</b>.</p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  getDoc,
+  collection,
+  onSnapshot,
+  updateDoc,
+  serverTimestamp,
+  arrayUnion
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDkVPpMBnSbx-7Ye-bIJOuP6Kb-zqihmUY",
+  authDomain: "sitemaker-e9ee8.firebaseapp.com",
+  projectId: "sitemaker-e9ee8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// NAVIGATION
+function goBack() { window.location.href = "app.html"; }
+function goToSell() { window.location.href = "sell.html"; }
+window.goBack = goBack;
+window.goToSell = goToSell;
+
+let selectedProduct = null;
+let currentUserId = null;
+let currentBalance = 100.00;
+let currentLibrary = [];
+let products = [];
+let displayProducts = [];
+let localProducts = [];
+
+const productsContainer = document.getElementById("products");
+const balanceEl = document.getElementById("balanceText");
+
+function loadLocalProducts(){
+  try{
+    const raw = localStorage.getItem('local_marketplace') || '[]';
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) localProducts = parsed;
+    else localProducts = [];
+  }catch(e){ localProducts = []; }
+}
+
+function saveLocalProducts(){
+  try{ localStorage.setItem('local_marketplace', JSON.stringify(localProducts || [])); }catch(e){}
+}
+
+// load persisted local/demo products immediately
+loadLocalProducts();
+
+function updateBalanceUI() {
+  balanceEl.textContent = "Balance: $" + Number(currentBalance).toFixed(2);
+}
+
+async function updateBalance(newBalance) {
+  currentBalance = newBalance;
+  updateBalanceUI();
+  const userRef = doc(db, "users", currentUserId);
+  await setDoc(userRef, { balance: newBalance }, { merge: true });
+}
+
+async function updateLibrary(purchasedItem) {
+  const userRef = doc(db, "users", currentUserId);
+  await updateDoc(userRef, {
+    library: arrayUnion(purchasedItem)
+  });
+  currentLibrary.push(purchasedItem);
+}
+
+async function loadUserData(uid) {
+  const userRef = doc(db, "users", uid);
+  const snap = await getDoc(userRef);
+  if (snap.exists()) {
+    const d = snap.data();
+    currentBalance = d.balance ?? 0;
+    currentLibrary = Array.isArray(d.library) ? d.library : [];
+  } else {
+    // Ø¥Ù†Ø´Ø§Ø¡ Ù…Ø³ØªÙ†Ø¯ Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø¥Ø°Ø§ Ù„Ù… ÙŠÙƒÙ† Ù…ÙˆØ¬ÙˆØ¯
+    await setDoc(userRef, {
+      balance: 0,
+      library: [],
+      email: auth.currentUser?.email || ""
+    });
+    currentBalance = 0;
+    currentLibrary = [];
+  }
+  updateBalanceUI();
+}
+
+const searchInput = document.querySelector(".search-box input");
+
+function listenMarketplace() {
+  const colRef = collection(db, "marketplace");
+
+  // Ø¥Ø¸Ù‡Ø§Ø± Ø±Ø³Ø§Ù„Ø© ØªØ­Ù…ÙŠÙ„
+  productsContainer.innerHTML = "<p style='text-align:center; padding:40px;'>Loading products...</p>";
+
+  onSnapshot(colRef, (snapshot) => {
+    products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    // ÙÙ„ØªØ±Ø© Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª Ø§Ù„Ù†Ø´Ø·Ø© ÙÙ‚Ø·
+    products = products.filter(p => p.status === "active");
+
+    // Ø¯Ù…Ø¬ Ø§Ù„Ø¹Ù†Ø§ØµØ± Ø§Ù„Ù…Ø­Ù„ÙŠØ© Ø§Ù„Ù…Ø®Ø²Ù†Ø© (Ø§Ù„Ù…Ø­Ù„ÙŠØ© ØªØ¨Ø¯Ø£ Ø¨Ù€ 'local-')
+    const localActive = (localProducts || []).filter(p => p.status === 'active');
+    // local items first so user sees their own entries, then server products
+    products = [...localActive, ...products];
+
+    displayProducts = [...products];
+
+    if (searchInput) {
+      applySearch();
+    } else {
+      renderProducts();
+    }
+  }, (error) => {
+    console.error("Error listening to marketplace:", error);
+    productsContainer.innerHTML = "<p style='text-align:center; color:#ff8a8a;'>Error loading products. Please refresh the page.</p>";
+  });
+}
+
+
+function renderProducts() {
+  const list = displayProducts.length ? displayProducts : products;
+  productsContainer.innerHTML = "";
+  if (list.length === 0) {
+    productsContainer.innerHTML = `
+      <div style="grid-column: 1/-1; text-align:center; padding:60px 20px;">
+        <h3 style="font-size:24px; margin-bottom:15px;">No websites available</h3>
+        <p style="opacity:0.8; margin-bottom:20px;">Be the first to sell your website!</p>
+        <button class="sell-btn" onclick="goToSell()" style="padding:12px 30px; font-size:16px;">+ Sell Website</button>
+      </div>
+    `;
+    return;
+  }
+  list.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <img src="${p.image || ""}" alt="${escapeHtml(p.title || "")}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22130%22%3E%3Crect fill=%22%23ddd%22 width=%22200%22 height=%22130%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ENo Image%3C/text%3E%3C/svg%3E'">
+      <h3 style="display:flex;align-items:center;justify-content:space-between;gap:8px;">${escapeHtml(p.title || "Untitled")} <small style="font-size:12px;opacity:0.9;color:#fff">By: ${escapeHtml(p.developer || 'Unknown')}</small></h3>
+      <p>${escapeHtml(p.description || "No description")}</p>
+      <div class="buy-area">
+        <span class="price">$${Number(p.price ?? 0).toFixed(2)}</span>
+        <button class="buy-btn" data-index="${i}">Buy</button>
+      </div>
+    `;
+    
+    const btn = card.querySelector('.buy-btn');
+    btn.addEventListener("click", () => buy(i));
+    
+    productsContainer.appendChild(card);
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function buy(productIndex) {
+  const list = displayProducts.length ? displayProducts : products;
+  selectedProduct = list[productIndex];
+  if (!selectedProduct) return;
+  
+  document.getElementById("modalTitle").textContent = selectedProduct.title || "Untitled";
+  document.getElementById("modalImage").src = selectedProduct.image || "";
+  document.getElementById("modalDesc").textContent = selectedProduct.description || "No description";
+  const modalDevEl = document.getElementById('modalDev');
+  if (modalDevEl) modalDevEl.textContent = 'Developer: ' + (selectedProduct.developer || 'Unknown');
+  document.getElementById("modalPrice").textContent = Number(selectedProduct.price ?? 0).toFixed(2);
+
+  const modal = document.getElementById("buyModal");
+  const content = document.getElementById("modalContent");
+  modal.classList.add("show");
+  setTimeout(() => {
+    content.classList.add("show");
+  }, 50);
+}
+window.buy = buy;
+
+function closeModal() {
+  const modal = document.getElementById("buyModal");
+  const content = document.getElementById("modalContent");
+  content.classList.remove("show");
+  setTimeout(() => {
+    modal.classList.remove("show");
+    modal.style.opacity = "0";
+  }, 300);
+}
+window.closeModal = closeModal;
+
+async function confirmBuy() {
+  if (!selectedProduct) return;
+  
+  // Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª
+  if (!navigator.onLine) {
+    alert("No internet connection! Please connect to complete the purchase.");
+    return;
+  }
+  
+  const price = Number(selectedProduct.price ?? 0);
+  if (isNaN(price) || price < 0) {
+    alert("Invalid product price!");
+    return;
+  }
+
+  if (currentBalance < price) {
+    alert("Not enough balance! You need $" + price.toFixed(2) + " but have $" + currentBalance.toFixed(2));
+    return;
+  }
+
+  try {
+    const purchasedItem = {
+      title: selectedProduct.title,
+      description: selectedProduct.description,
+      image: selectedProduct.image,
+      price: selectedProduct.price,
+      purchasedAt: Date.now(),
+      productId: selectedProduct.id
+    };
+
+    const newBalance = currentBalance - price;
+
+    // ØªØ­Ø¯ÙŠØ« Ø¨Ø´ÙƒÙ„ Ù…ØªÙˆØ§Ø²ÙŠ Ù„ØªØ­Ø³ÙŠÙ† Ø§Ù„Ø³Ø±Ø¹Ø©
+    // only add buyer info on server (do not change visibility/status)
+await Promise.all([
+  updateBalance(newBalance),
+  updateLibrary(purchasedItem),
+  selectedProduct.id && !String(selectedProduct.id).startsWith('local-')
+    ? updateDoc(doc(db, "marketplace", selectedProduct.id), {
+        buyerId: currentUserId,
+        soldAt: serverTimestamp(),
+        status: "sold"   // ğŸ‘ˆ Ù‡Ø°Ø§ Ø§Ù„Ø³Ø·Ø± Ø§Ù„Ù…Ù‡Ù…
+      })
+    : Promise.resolve()
+]);
+
+// Ø­Ø°Ù Ø§Ù„Ù…Ù†ØªØ¬ ÙÙˆØ±ÙŠØ§Ù‹ Ù…Ù† Ø§Ù„ÙˆØ§Ø¬Ù‡Ø© (Ù‚Ø¨Ù„ ÙˆØµÙˆÙ„ ØªØ­Ø¯ÙŠØ« Firebase)
+products = products.filter(p => p.id !== selectedProduct.id);
+displayProducts = products.filter(p => p.status === "active");
+renderProducts();
+
+
+    // ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ù…Ø­Ù„ÙŠØ©: Ø¶Ø¹ Ù…Ø¹Ù„ÙˆÙ…Ø§Øª Ø§Ù„Ù…Ø´ØªØ±ÙŠ Ø¹Ù„Ù‰ Ø§Ù„Ù…Ù†ØªØ¬ Ù„ÙƒÙ† Ù„Ø§ ØªØºÙŠÙ‘Ø± Ø§Ù„Ø­Ø§Ù„Ø© (ÙŠØ¨Ù‚Ù‰ Ù…Ø±Ø¦ÙŠØ§Ù‹)
+    products = products.map(p => (p.id === selectedProduct.id ? ({ ...p, buyerId: currentUserId, soldAt: Date.now() }) : p));
+
+    // Ø¥Ø°Ø§ ÙƒØ§Ù† Ø§Ù„Ù…Ù†ØªØ¬ Ù…Ø­Ù„ÙŠÙ‹Ø§ØŒ Ø­Ø¯Ù‘Ø« Ø§Ù„Ù€ localStorage Ø£ÙŠØ¶Ø§Ù‹ (Ø¶Ø¹ buyerId Ùˆ soldAt ÙÙ‚Ø·)
+    if (selectedProduct.id && String(selectedProduct.id).startsWith('local-')){
+      const idx = (localProducts || []).findIndex(x => x.id === selectedProduct.id);
+      if (idx !== -1) {
+        localProducts[idx].buyerId = currentUserId;
+        localProducts[idx].soldAt = Date.now();
+        localProducts[idx].status = "sold"; // ğŸ‘ˆ Ø­ØªÙ‰ Ø§Ù„Ù…Ø­Ù„ÙŠ ÙŠØ®ØªÙÙŠ
+        saveLocalProducts();
+      }
+    }
+    if (searchInput && searchInput.value.trim()) {
+      applySearch();
+    } else {
+      displayProducts = [...products];
+      renderProducts();
+    }
+
+    closeModal();
+    
+    alert(`Successfully purchased "${selectedProduct.title}"!\n\nNew Balance: $${newBalance.toFixed(2)}\nThe website has been added to your library.`);
+    
+    selectedProduct = null;
+
+  } catch (error) {
+    console.error("Purchase error:", error);
+    
+    let errorMsg = "Purchase failed: ";
+    if (!navigator.onLine) {
+      errorMsg += "No internet connection!";
+    } else if (error.code === 'permission-denied') {
+      errorMsg += "Permission denied. Check Firebase rules.";
+    } else {
+      errorMsg += (error.message || "Unknown error");
+    }
+    
+    alert(errorMsg);
+  }
+}
+window.confirmBuy = confirmBuy;
+
+// Search
+function applySearch() {
+  const q = (searchInput?.value || "").trim().toLowerCase();
+  displayProducts = q
+    ? products.filter(p => 
+        (p.title || "").toLowerCase().includes(q) || 
+        (p.description || "").toLowerCase().includes(q)
+      )
+    : [...products];
+  renderProducts();
+}
+
+if (searchInput) {
+  searchInput.addEventListener("input", applySearch);
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "Login.html";
+    return;
+  }
+  currentUserId = user.uid;
+  await loadUserData(currentUserId);
+  listenMarketplace();
+});
+
+/* ===== Ù…Ø±Ø§Ù‚Ø¨Ø© Ø§Ù„Ø§ØªØµØ§Ù„ Ø¨Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª ===== */
+const connectionStatus = document.getElementById("connectionStatus");
+
+function updateConnectionStatus(isOnline) {
+  if (!isOnline) {
+    connectionStatus.textContent = "âš ï¸ No Internet Connection";
+    connectionStatus.className = "";
+    connectionStatus.style.display = "block";
+  } else {
+    connectionStatus.textContent = "âœ“ Connected";
+    connectionStatus.className = "online";
+    connectionStatus.style.display = "block";
+    setTimeout(() => {
+      connectionStatus.style.display = "none";
+    }, 2000);
+  }
+}
+
+
+
+window.addEventListener('online', () => updateConnectionStatus(true));
+window.addEventListener('offline', () => updateConnectionStatus(false));
+
+// ÙØ­Øµ Ø§Ù„Ø§ØªØµØ§Ù„ Ø¹Ù†Ø¯ ØªØ­Ù…ÙŠÙ„ Ø§Ù„ØµÙØ­Ø©
+if (!navigator.onLine) {
+  updateConnectionStatus(false);
+}
+
+/* ===== Local quick-publish (demo) ===== */
+function openLocalPublish(){
+  document.getElementById('localPublishModal').style.display = 'flex';
+}
+function closeLocalPublish(){
+  document.getElementById('localPublishModal').style.display = 'none';
+}
+window.openLocalPublish = openLocalPublish;
+window.closeLocalPublish = closeLocalPublish;
+
+function submitLocalProduct(){
+  const title = (document.getElementById('localTitle').value || '').trim();
+  const priceRaw = (document.getElementById('localPrice').value || '').trim();
+  const desc = (document.getElementById('localDesc').value || '').trim();
+  const image = (document.getElementById('localImageUrl').value || '').trim();
+  const type = document.getElementById('localType').value;
+
+  if (!title || !priceRaw || !desc) {
+    alert('Please fill title, price and description');
+    return;
+  }
+  const price = parseFloat(priceRaw);
+  if (isNaN(price) || price < 0) {
+    alert('Enter a valid price');
+    return;
+  }
+
+  const developer = (document.getElementById('localDeveloper').value || '').trim() || 'Unknown';
+
+  const newProduct = {
+    id: 'local-' + Date.now(),
+    title: title,
+    developer: developer,
+    description: desc + ' (' + type + ')',
+    image: image || '',
+    price: price,
+    status: 'active',
+    sellerId: 'local'
+  };
+
+  // store locally and re-render
+  localProducts.unshift(newProduct);
+  saveLocalProducts();
+
+  // merge into current products and refresh UI
+  products.unshift(newProduct);
+  displayProducts = [...products];
+  applySearch();
+
+  closeLocalPublish();
+  alert('Published locally: ' + title);
+}
+window.submitLocalProduct = submitLocalProduct;
+</script>
+</body>
+</html>
+
+
+
