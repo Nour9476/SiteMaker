@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Login Portal</title>
+<title>SiteMaker LOGIN</title>
 
 <style>
 
@@ -137,7 +137,7 @@ body {
 
 <div class="login-box">
 
-    <h2 id="title">LOGIN PORTAL</h2>
+    <h2 id="title">SiteMaker LOGIN</h2>
 
     <form id="loginForm" novalidate>
         <input type="email" id="email" placeholder="Email" required autocomplete="email">
@@ -228,7 +228,7 @@ function withTimeout(promise, ms) {
 function toggleMode() {
     if (switchBtn.disabled) return;
     isLogin = !isLogin;
-    titleEl.textContent = isLogin ? "LOGIN PORTAL" : "REGISTER ACCOUNT";
+    titleEl.textContent = isLogin ? "SiteMaker LOGIN" : "REGISTER ACCOUNT";
     submitBtn.textContent = isLogin ? "LOGIN" : "REGISTER";
     switchBtn.textContent = isLogin ? "Create Account" : "Back to Login";
     forgotWrap.style.display = isLogin ? "block" : "none";
@@ -303,7 +303,7 @@ form.addEventListener("submit", async (e) => {
 
         if (!isLogin && code === "auth/email-already-in-use") {
             isLogin = true;
-            titleEl.textContent = "LOGIN PORTAL";
+            titleEl.textContent = "SiteMaker LOGIN";
             submitBtn.textContent = "LOGIN";
             switchBtn.textContent = "Create Account";
             forgotWrap.style.display = "block";
