@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -35,7 +35,7 @@ body {
   font-weight: bold;
   cursor: pointer; transition: transform 0.2s ease;
 }
-.back-btn { background: rgba(255,255,255,0.2); color: white; }
+.back-btn { background: #00ff9d; color: rgb(0, 0, 0); }
 .sell-btn { background: #00ff9d; color: black; }
 .back-btn:hover, .sell-btn:hover { transform: scale(1.1); }
 
@@ -117,7 +117,8 @@ body {
 <div class="navbar">
   <div class="logo">SiteMaker Market</div>
   <div class="nav-buttons">
-    <button class="sell-btn" onclick="goToSell()">+ Sell Website</button>
+    <!-- QUICK PUBLISH (local/demo) -->
+    <button id="quickAddBtn" title="Quick Add" onclick="openLocalPublish()" style="position:fixed;right:140px;bottom:14.2px;padding: 7.9px 12px; border-radius: 8px; border: none;background:#00d5ff;color:#000;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.3);cursor:pointer;z-index:10001">Sell Website</button>
     <button class="back-btn" onclick="goBack()">Dashboard</button>
   </div>
 </div>
@@ -148,8 +149,7 @@ body {
   </div>
 </div>
 
-<!-- QUICK PUBLISH (local/demo) -->
-<button id="quickAddBtn" title="Quick Add" onclick="openLocalPublish()" style="position:fixed;right:18px;bottom:18px;padding:14px 16px;border-radius:999px;border:none;background:#00ff9d;color:#000;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.3);cursor:pointer;z-index:10001">ï¼‹</button>
+
 
 <div id="localPublishModal" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:10002;">
   <div style="position:absolute;inset:0;background:rgba(0,0,0,0.6)" onclick="closeLocalPublish()"></div>
@@ -202,7 +202,7 @@ const db = getFirestore(app);
 
 // NAVIGATION
 function goBack() { window.location.href = "app.html"; }
-function goToSell() { window.location.href = "sell.html"; }
+  function goToSell() { window.location.href = "sell.html"; }
 window.goBack = goBack;
 window.goToSell = goToSell;
 
